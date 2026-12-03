@@ -1,0 +1,15 @@
+{
+  "name": "Trip Palette - 旅行持ち物管理",
+  "short_name": "Trip Palette",
+  "description": "旅行の準備から帰宅まで、持ち物をかわいく・簡単に・確実に管理するアプリ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFDF9",
+  "theme_color": "#FFD1DC",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
