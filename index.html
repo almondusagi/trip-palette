@@ -6,6 +6,7 @@
   <title>Trip Palette - かわいく確実な旅行持ち物管理</title>
 
   <!-- iOS Safari PWA / ホーム画面追加対応 -->
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Trip Palette">
@@ -15,7 +16,7 @@
   <!-- Web App Manifest & Apple Touch Icon は起動時にJSから動的に生成・注入します -->
   <link id="manifest-link" rel="manifest" href="">
   <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
-  <link id="favicon-link" rel="icon" type="image/png" href="">
+  <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='10' fill='%23FFD1DC'/><rect x='7' y='11' width='22' height='19' rx='4.5' fill='%23FFF' stroke='%235A4A4F' stroke-width='2'/><path d='M15.5 20.5L17.3 22.3L21 18.5' stroke='%23F08098' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 
   <!-- Google Fonts (丸みがあり可愛い日本語フォント Zen Maru Gothic) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -836,6 +837,71 @@
       cardboardBox: `<svg viewBox="0 0 28 28" fill="none" class="w-full h-full"><path d="M5 10L14 5.5L23 10V19L14 23.5L5 19V10Z" fill="#FFF5BA" stroke="#5A4A4F" stroke-width="1.7" stroke-linejoin="round"/><path d="M5 10L14 14.5L23 10M14 14.5V23.5" stroke="#5A4A4F" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
       ticketPass: `<svg viewBox="0 0 28 28" fill="none" class="w-full h-full"><path d="M4.5 8.5H23.5V12C22.4 12 21.5 12.9 21.5 14C21.5 15.1 22.4 16 23.5 16V19.5H4.5V16C5.6 16 6.5 15.1 6.5 14C6.5 12.9 5.6 12 4.5 12V8.5Z" fill="#E0BBE4" stroke="#5A4A4F" stroke-width="1.7" stroke-linejoin="round"/><line x1="15.5" y1="9" x2="15.5" y2="19" stroke="#5A4A4F" stroke-width="1.5" stroke-dasharray="2 2"/></svg>`
     };
+
+    // -------------------------------------------------------------------------
+    // 1.5. マスタデータ定義（9カテゴリ・初期テンプレート・選択可能アイコン）
+    // -------------------------------------------------------------------------
+    const CATEGORIES = [
+      { id: 'valuables', name: '貴重品', icon: 'wallet', color: '#FFD1DC' },
+      { id: 'electronics', name: '電子機器', icon: 'electronicsPlug', color: '#E0BBE4' },
+      { id: 'clothes', name: '衣類', icon: 'tshirt', color: '#B5EAD7' },
+      { id: 'toiletries', name: '洗面用具', icon: 'toothbrush', color: '#FFF5BA' },
+      { id: 'daily', name: '日用品', icon: 'tissueBox', color: '#FFDAC1' },
+      { id: 'medical', name: '薬・衛生用品', icon: 'medicinePill', color: '#FFB7C5' },
+      { id: 'pets', name: 'ペット用品', icon: 'petPaw', color: '#E2F8F0' },
+      { id: 'souvenirs', name: 'お土産', icon: 'giftBox', color: '#FFE4EC' },
+      { id: 'others', name: 'その他', icon: 'cardboardBox', color: '#F3E5F5' }
+    ];
+
+    const DEFAULT_TEMPLATES = [
+      // 貴重品
+      { id: 'tpl_1', categoryId: 'valuables', name: '財布', icon: 'wallet' },
+      { id: 'tpl_2', categoryId: 'valuables', name: '現金', icon: 'money' },
+      { id: 'tpl_3', categoryId: 'valuables', name: '身分証', icon: 'idCard' },
+      { id: 'tpl_4', categoryId: 'valuables', name: '保険証', icon: 'insuranceCard' },
+      { id: 'tpl_5', categoryId: 'valuables', name: '鍵', icon: 'keyItem' },
+      // 電子機器
+      { id: 'tpl_6', categoryId: 'electronics', name: 'スマホ', icon: 'smartphone' },
+      { id: 'tpl_7', categoryId: 'electronics', name: '充電器', icon: 'electronicsPlug' },
+      { id: 'tpl_8', categoryId: 'electronics', name: 'モバイルバッテリー', icon: 'batteryPack' },
+      { id: 'tpl_9', categoryId: 'electronics', name: 'イヤホン', icon: 'earphones' },
+      // 衣類
+      { id: 'tpl_10', categoryId: 'clothes', name: '下着', icon: 'underwear' },
+      { id: 'tpl_11', categoryId: 'clothes', name: '靴下', icon: 'socks' },
+      { id: 'tpl_12', categoryId: 'clothes', name: '着替え', icon: 'tshirt' },
+      { id: 'tpl_13', categoryId: 'clothes', name: 'パジャマ', icon: 'pajamas' },
+      // 洗面用具
+      { id: 'tpl_14', categoryId: 'toiletries', name: '歯ブラシ', icon: 'toothbrush' },
+      { id: 'tpl_15', categoryId: 'toiletries', name: '歯磨き粉', icon: 'toothpaste' },
+      { id: 'tpl_16', categoryId: 'toiletries', name: '化粧品', icon: 'cosmetics' },
+      { id: 'tpl_17', categoryId: 'toiletries', name: 'タオル', icon: 'towel' },
+      // 日用品
+      { id: 'tpl_18', categoryId: 'daily', name: 'ティッシュ', icon: 'tissueBox' },
+      { id: 'tpl_19', categoryId: 'daily', name: 'ウェットティッシュ', icon: 'wetWipes' },
+      { id: 'tpl_20', categoryId: 'daily', name: 'マスク', icon: 'faceMask' },
+      // 薬・衛生用品
+      { id: 'tpl_21', categoryId: 'medical', name: '常備薬', icon: 'medicinePill' },
+      { id: 'tpl_22', categoryId: 'medical', name: '絆創膏', icon: 'bandage' },
+      // ペット用品
+      { id: 'tpl_23', categoryId: 'pets', name: 'リード', icon: 'petPaw' },
+      { id: 'tpl_24', categoryId: 'pets', name: 'フード', icon: 'petBone' },
+      { id: 'tpl_25', categoryId: 'pets', name: '水入れ', icon: 'petBowl' },
+      { id: 'tpl_26', categoryId: 'pets', name: 'トイレ用品', icon: 'petPaw' },
+      // その他
+      { id: 'tpl_27', categoryId: 'others', name: '買い物袋', icon: 'shoppingBag' },
+      { id: 'tpl_28', categoryId: 'others', name: '旅行用バッグ', icon: 'backpack' }
+    ];
+
+    const PICKABLE_ICONS = [
+      'wallet', 'money', 'idCard', 'insuranceCard', 'keyItem',
+      'smartphone', 'electronicsPlug', 'batteryPack', 'earphones', 'cameraItem',
+      'tshirt', 'underwear', 'socks', 'pajamas',
+      'toothbrush', 'toothpaste', 'cosmetics', 'towel',
+      'tissueBox', 'wetWipes', 'faceMask', 'umbrella',
+      'medicinePill', 'bandage',
+      'petPaw', 'petBone', 'petBowl',
+      'giftBox', 'cookieSweet', 'shoppingBag', 'backpack', 'cardboardBox', 'ticketPass', 'sparkle'
+    ];
 
     /**
      * イラストキーまたはレガシーデータからSVG文字列を取得するヘルパー
