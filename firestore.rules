@@ -7,6 +7,17 @@ service cloud.firestore {
       allow create: if request.auth != null && roomId.size() == 20 && validRoom();
       allow update: if request.auth != null && validRoom();
 
+      match /members/{uid} {
+        allow read: if request.auth != null;
+        // 自分の名前だけ登録・変更・削除できる
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && exists(/databases/$(database)/documents/rooms/$(roomId))
+          && request.resource.data.keys().hasOnly(['name','joinedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20;
+        allow delete: if request.auth != null && request.auth.uid == uid;
+      }
+
       match /items/{itemId} {
         allow read, delete: if request.auth != null;
         allow create, update: if request.auth != null

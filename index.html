@@ -114,6 +114,7 @@
             </div>
             <h2 id="checklist-trip-title" class="text-xl font-black text-pastel-text mt-2 truncate">旅行名</h2>
             <p id="checklist-trip-memo" class="text-xs text-pastel-subtext mt-0.5 line-clamp-2"></p>
+            <p id="checklist-members" class="hidden text-[11px] font-bold text-emerald-700 mt-1 break-all"></p>
           </div>
           <button onclick="Sync.openShareModal()" class="px-3 py-2.5 rounded-2xl bg-pastel-mintLight hover:bg-pastel-mint text-emerald-700 text-xs font-black shrink-0 transition">
             <span id="share-btn-label">共有</span>
@@ -659,11 +660,22 @@
       </div>
       <div id="share-off" class="space-y-3">
         <p class="text-xs leading-relaxed">この旅行の持ち物とチェック状態を、招待した人とリアルタイムで共有します。招待コードを知っている人は誰でも閲覧・編集できます。</p>
+        <label class="block text-xs font-bold">あなたのユーザー名
+          <input id="share-name-new" type="text" maxlength="20" autocomplete="nickname" placeholder="例：たろう" class="mt-1 w-full border-2 border-pastel-pinkLight rounded-2xl p-3 text-base">
+        </label>
         <button id="share-create-btn" onclick="Sync.createRoom()" class="w-full py-3.5 rounded-2xl bg-pastel-pinkDark text-white font-bold text-sm disabled:opacity-50">共有ルームを作成する</button>
       </div>
       <div id="share-on" class="hidden space-y-3">
         <p class="text-xs">招待コード</p>
         <p id="share-code" class="text-center text-sm font-black tracking-wider bg-pastel-bg rounded-2xl p-3 break-all select-all"></p>
+        <div class="space-y-2">
+          <p class="text-xs font-bold">参加メンバー（<span id="member-count">0</span>人）</p>
+          <ul id="member-list" class="flex flex-wrap gap-1.5"></ul>
+        </div>
+        <label class="block text-xs font-bold">あなたのユーザー名
+          <input id="share-name-edit" type="text" maxlength="20" autocomplete="nickname" placeholder="例：たろう" class="mt-1 w-full border-2 border-pastel-pinkLight rounded-2xl p-3 text-base">
+        </label>
+        <button onclick="Sync.rename()" class="w-full py-2.5 rounded-2xl bg-pastel-mintLight text-emerald-700 font-bold text-xs">ユーザー名を変更</button>
         <button onclick="Sync.copyInvite()" class="w-full py-3.5 rounded-2xl bg-pastel-pinkDark text-white font-bold text-sm">招待リンクを送る</button>
         <button onclick="Sync.leaveRoom()" class="w-full py-3 rounded-2xl bg-gray-100 text-pastel-subtext font-bold text-xs">この端末の共有を解除する（リストは残ります）</button>
       </div>
@@ -677,6 +689,9 @@
         <button onclick="closeModal('modal-join')" class="w-8 h-8 rounded-full bg-pastel-bg font-bold">✕</button>
       </div>
       <input id="join-code" type="text" autocomplete="off" autocapitalize="off" placeholder="招待コードまたは招待リンクを貼り付け" class="w-full border-2 border-pastel-pinkLight rounded-2xl p-3 text-base">
+      <label class="block text-xs font-bold">あなたのユーザー名
+          <input id="join-name" type="text" maxlength="20" autocomplete="nickname" placeholder="例：たろう" class="mt-1 w-full border-2 border-pastel-pinkLight rounded-2xl p-3 text-base">
+        </label>
       <button id="join-btn" onclick="Sync.join()" class="w-full py-3.5 rounded-2xl bg-pastel-pinkDark text-white font-bold text-sm disabled:opacity-50">参加する</button>
     </div>
   </div>

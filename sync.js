@@ -2,12 +2,15 @@
  * 共有ルーム（Firestore + 匿名認証）
  *   rooms/{roomId}                … 旅行情報
  *   rooms/{roomId}/items/{itemId} … 持ち物1件 + 行き/帰りのチェック状態
+ *   rooms/{roomId}/members/{uid}  … 参加者のユーザー名
  * チェック操作は該当フィールドだけを更新するので、同時に操作しても他の項目は消えません。
  */
 const Sync = (() => {
   const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
   const listeners = new Map(); // tripId -> 解除関数
   const tokens = new Map();    // tripId -> 開始中の識別子
+  const members = new Map();   // tripId -> [{ uid, name, joinedAt }]
+  let myUid = null;
   let backendPromise = null;
 
   const isConfigured = () => !!(window.TripSyncBackend || window.TRIP_FIREBASE_CONFIG);
@@ -48,12 +51,17 @@ const Sync = (() => {
         const snap = await fs.getDocFromServer(room(id));
         return snap.exists() ? snap.data() : null;
       },
-      listen(id, onRoom, onItems, onError) {
+      uid: auth.currentUser.uid,
+      setMember: (id, data) => fs.setDoc(fs.doc(store, 'rooms', id, 'members', auth.currentUser.uid), data),
+      removeMember: id => fs.deleteDoc(fs.doc(store, 'rooms', id, 'members', auth.currentUser.uid)),
+      listen(id, onRoom, onItems, onError, onMembers, onMembersError) {
+        const c = fs.onSnapshot(fs.collection(store, 'rooms', id, 'members'),
+          s => onMembers(s.docs.map(d => ({ ...d.data(), uid: d.id }))), onMembersError);
         const a = fs.onSnapshot(room(id), s => { if (s.exists()) onRoom(s.data()); }, onError);
         const b = fs.onSnapshot(items(id), { includeMetadataChanges: true }, s => {
           onItems(s.docs.map(d => ({ ...d.data(), id: d.id })), !s.metadata.fromCache);
         }, onError);
-        return () => { a(); b(); };
+        return () => { a(); b(); c(); };
       },
       updateRoom: (id, data) => fs.updateDoc(room(id), data),
       setItem: (id, itemId, data) => fs.setDoc(item(id, itemId), data),
@@ -163,13 +171,18 @@ const Sync = (() => {
       listeners.set(tripId, b.listen(roomId,
         r => { if (alive()) applyTrip(tripId, r); },
         (list, fromServer) => { if (alive()) applyItems(tripId, list, fromServer); },
-        e => { stop(tripId); fail(e); }));
+        e => { stop(tripId); fail(e); },
+        list => { if (alive()) applyMembers(tripId, list); },
+        e => { console.error('Sync members error:', e); showToast('メンバーを表示できません。Firestoreのルールを更新してください', 'error'); }));
+      myUid = b.uid;
+      register(tripId);
     } catch (e) {
       tokens.delete(tripId);
       if (navigator.onLine) fail(e);
     }
   }
   function stop(tripId) {
+    members.delete(tripId);
     listeners.get(tripId)?.();
     listeners.delete(tripId);
     tokens.delete(tripId);
@@ -177,6 +190,59 @@ const Sync = (() => {
   const startAll = () => state.trips.filter(t => t.roomId).forEach(t => start(t.id));
   const stopAll = () => [...tokens.keys()].forEach(stop);
   window.addEventListener('online', () => startAll());
+
+  // ---- ユーザー名とメンバー ----
+  const myName = () => text(state.settings.userName, 20).trim();
+
+  function register(tripId) {
+    const name = myName();
+    if (!name) return;
+    const joinedAt = members.get(tripId)?.find(m => m.uid === myUid)?.joinedAt || Date.now();
+    send(tripId, (b, r) => b.setMember(r, { name, joinedAt: Number(joinedAt) }));
+  }
+
+  // 入力欄の名前を端末に保存する。空なら false
+  async function saveName(inputId) {
+    const name = document.getElementById(inputId).value.trim().slice(0, 20);
+    if (!name) { showToast('ユーザー名を入力してください', 'info'); return false; }
+    state.settings.userName = name;
+    await dbPut('settings', { key: 'userName', value: name });
+    return true;
+  }
+
+  function applyMembers(tripId, list) {
+    members.set(tripId, list.map(m => ({ uid: m.uid, name: text(m.name, 20), joinedAt: Number(m.joinedAt) || 0 }))
+      .sort((a, b) => a.joinedAt - b.joinedAt));
+    renderMembers();
+  }
+
+  // 名前は他の端末から届くため textContent で表示する
+  function renderMembers() {
+    const trip = findTrip(state.currentTripId);
+    const list = (trip?.roomId && members.get(trip.id)) || [];
+    const label = m => m.uid === myUid ? `${m.name}（自分）` : m.name;
+    const line = document.getElementById('checklist-members');
+    line.textContent = list.length ? `メンバー：${list.map(label).join('、')}` : '';
+    line.classList.toggle('hidden', !list.length);
+    document.getElementById('member-count').textContent = list.length;
+    document.getElementById('member-list').replaceChildren(...list.map(m => {
+      const li = document.createElement('li');
+      li.className = 'px-3 py-1.5 rounded-full bg-pastel-lavenderLight text-xs font-bold break-all';
+      li.textContent = label(m);
+      return li;
+    }));
+  }
+
+  async function rename() {
+    if (!await saveName('share-name-edit')) return;
+    state.trips.filter(t => t.roomId).forEach(t => register(t.id));
+    showToast('ユーザー名を保存しました');
+  }
+
+  function exit(tripId) {
+    send(tripId, (b, r) => b.removeMember(r));
+    stop(tripId);
+  }
 
   // ---- 画面操作 ----
   function requireReady() {
@@ -196,12 +262,15 @@ const Sync = (() => {
     document.getElementById('share-off').classList.toggle('hidden', !!trip.roomId);
     document.getElementById('share-on').classList.toggle('hidden', !trip.roomId);
     document.getElementById('share-code').textContent = trip.roomId || '';
+    document.getElementById('share-name-new').value = myName();
+    document.getElementById('share-name-edit').value = myName();
+    renderMembers();
     document.getElementById('modal-share').classList.remove('hidden');
   }
 
   async function createRoom() {
     const tripId = state.currentTripId;
-    if (!findTrip(tripId) || !requireReady()) return;
+    if (!findTrip(tripId) || !requireReady() || !await saveName('share-name-new')) return;
     const btn = document.getElementById('share-create-btn');
     btn.disabled = true;
     try {
@@ -238,7 +307,7 @@ const Sync = (() => {
   async function leaveRoom() {
     const idx = state.trips.findIndex(t => t.id === state.currentTripId);
     if (idx === -1) return;
-    stop(state.currentTripId);
+    exit(state.currentTripId);
     const { roomId, ...trip } = state.trips[idx];
     state.trips[idx] = trip;
     await dbPut('trips', trip);
@@ -249,6 +318,7 @@ const Sync = (() => {
 
   function openJoinModal(code = '') {
     document.getElementById('join-code').value = code;
+    document.getElementById('join-name').value = myName();
     document.getElementById('modal-join').classList.remove('hidden');
   }
 
@@ -258,8 +328,9 @@ const Sync = (() => {
     if (!/^[A-Za-z0-9]{20}$/.test(roomId)) { showToast('招待コードの形式が正しくありません', 'error'); return; }
     const done = trip => { closeModal('modal-join'); openTripChecklist(trip.id); };
     const joined = state.trips.find(t => t.roomId === roomId);
-    if (joined) return done(joined);
-    if (!requireReady()) return;
+    if (!requireReady() && !joined) return;
+    if (!await saveName('join-name')) return;
+    if (joined) { register(joined.id); return done(joined); }
     const btn = document.getElementById('join-btn');
     btn.disabled = true;
     try {
@@ -284,7 +355,7 @@ const Sync = (() => {
   window.addEventListener('hashchange', handleInviteLink);
 
   return {
-    startAll, stopAll, stop, openShareModal, createRoom, copyInvite, leaveRoom, openJoinModal, join, handleInviteLink,
+    startAll, stopAll, stop, exit, rename, renderMembers, openShareModal, createRoom, copyInvite, leaveRoom, openJoinModal, join, handleInviteLink,
     pushTrip: t => send(t.id, (b, r) => b.updateRoom(r, tripFields(t))),
     addItem: i => send(i.tripId, (b, r) => b.setItem(r, i.id, { ...itemFields(i), outboundChecked: false, returnChecked: false })),
     pushItem: i => send(i.tripId, (b, r) => b.updateItem(r, i.id, itemFields(i))),

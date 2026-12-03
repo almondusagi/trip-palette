@@ -331,6 +331,8 @@
 
       document.getElementById('share-btn-label').textContent = trip.roomId ? '共有中' : '共有';
 
+      Sync.renderMembers();
+
       // 行き・帰り切り替えボタンのスタイル更新
       const isOut = state.checklistMode === 'outbound';
       const btnOut = document.getElementById('mode-btn-outbound');
@@ -690,7 +692,7 @@
           ? `「${trip.name}」をこの端末から削除し、共有から抜けます。他のメンバーのリストは残ります。`
           : `「${trip.name}」と、その中の持ち物リストがすべて削除されます。この操作は取り消せません。`,
         async () => {
-          Sync.stop(tripId);
+          Sync.exit(tripId);
           state.trips = state.trips.filter(t => t.id !== tripId);
           await dbDelete('trips', tripId);
 
