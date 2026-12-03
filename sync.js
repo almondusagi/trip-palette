@@ -11,6 +11,8 @@ const Sync = (() => {
   const tokens = new Map();    // tripId -> 開始中の識別子
   const members = new Map();   // tripId -> [{ uid, name, joinedAt }]
   let myUid = null;
+  const BEAT_MS = 60000;    // ログイン中の通知間隔
+  const STALE_MS = 150000;  // これ以上通知がなければオフライン扱い
   let backendPromise = null;
 
   const isConfigured = () => !!(window.TripSyncBackend || window.TRIP_FIREBASE_CONFIG);
@@ -198,7 +200,24 @@ const Sync = (() => {
     const name = myName();
     if (!name) return;
     const joinedAt = members.get(tripId)?.find(m => m.uid === myUid)?.joinedAt || Date.now();
-    send(tripId, (b, r) => b.setMember(r, { name, joinedAt: Number(joinedAt) }));
+    const online = document.visibilityState === 'visible';
+    send(tripId, (b, r) => b.setMember(r, { name, joinedAt: Number(joinedAt), online, lastSeen: Date.now() }));
+  }
+
+  // 開いている間は定期的に通知し、閉じる・裏に回るときはオフラインにする
+  function beat() {
+    if (navigator.onLine) [...listeners.keys()].forEach(register);
+    renderMembers();
+  }
+  setInterval(() => { if (document.visibilityState === 'visible') beat(); }, BEAT_MS);
+  setInterval(() => renderMembers(), 15000);
+  document.addEventListener('visibilitychange', beat);
+  window.addEventListener('offline', () => renderMembers());
+
+  function isActive(m) {
+    if (!navigator.onLine) return false;
+    if (m.uid === myUid) return true;
+    return m.online && Math.abs(Date.now() - m.lastSeen) < STALE_MS;
   }
 
   // 入力欄の名前を端末に保存する。空なら false
@@ -211,8 +230,8 @@ const Sync = (() => {
   }
 
   function applyMembers(tripId, list) {
-    members.set(tripId, list.map(m => ({ uid: m.uid, name: text(m.name, 20), joinedAt: Number(m.joinedAt) || 0 }))
-      .sort((a, b) => a.joinedAt - b.joinedAt));
+    members.set(tripId, list.map(m => ({ uid: m.uid, name: text(m.name, 20), joinedAt: Number(m.joinedAt) || 0, online: m.online === true, lastSeen: Number(m.lastSeen) || 0 }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'ja')));
     renderMembers();
   }
 
@@ -222,13 +241,16 @@ const Sync = (() => {
     const list = (trip?.roomId && members.get(trip.id)) || [];
     const label = m => m.uid === myUid ? `${m.name}（自分）` : m.name;
     const line = document.getElementById('checklist-members');
-    line.textContent = list.length ? `メンバー：${list.map(label).join('、')}` : '';
+    line.textContent = list.length ? `メンバー：${list.map(m => label(m) + (isActive(m) ? ' [ログイン中]' : '')).join('、')}` : '';
     line.classList.toggle('hidden', !list.length);
     document.getElementById('member-count').textContent = list.length;
     document.getElementById('member-list').replaceChildren(...list.map(m => {
       const li = document.createElement('li');
-      li.className = 'px-3 py-1.5 rounded-full bg-pastel-lavenderLight text-xs font-bold break-all';
-      li.textContent = label(m);
+      const active = isActive(m);
+      li.className = `px-3 py-1.5 rounded-full text-xs font-bold break-all flex items-center gap-1.5 ${active ? 'bg-pastel-mintLight text-emerald-700' : 'bg-gray-100 text-gray-500'}`;
+      const dot = document.createElement('span');
+      dot.className = `w-2 h-2 rounded-full shrink-0 ${active ? 'bg-emerald-500' : 'bg-gray-300'}`;
+      li.append(dot, `${label(m)}・${active ? 'ログイン中' : 'オフライン'}`);
       return li;
     }));
   }

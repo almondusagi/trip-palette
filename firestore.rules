@@ -12,7 +12,7 @@ service cloud.firestore {
         // 自分の名前だけ登録・変更・削除できる
         allow create, update: if request.auth != null && request.auth.uid == uid
           && exists(/databases/$(database)/documents/rooms/$(roomId))
-          && request.resource.data.keys().hasOnly(['name','joinedAt'])
+          && request.resource.data.keys().hasOnly(['name','joinedAt','online','lastSeen'])
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20;
         allow delete: if request.auth != null && request.auth.uid == uid;
