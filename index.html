@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Trip Palette - かわいく確実な旅行持ち物管理</title>
+  <title>Trip Palette - 旅行と買い物のチェックリスト</title>
 
   <!-- iOS Safari PWA / ホーム画面追加対応 -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -46,7 +46,7 @@
             Trip Palette
             <span class="text-xs font-bold px-1.5 py-0.5 rounded-full bg-pastel-cream text-pastel-text">PWA</span>
           </h1>
-          <p class="text-[11px] font-medium text-pastel-subtext mt-0.5">かわいく・確実に旅の持ち物管理</p>
+          <p class="text-[11px] font-medium text-pastel-subtext mt-0.5">旅の持ち物も買い物もかわいく管理</p>
         </div>
       </div>
 
@@ -76,14 +76,14 @@
           <div>
             <span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-white/80 text-pastel-pinkDark mb-1.5">
               <span class="w-3.5 h-3.5 inline-flex" data-svg="sparkle"></span>
-              <span>次の旅はどこへ行く？</span>
+              <span>旅の準備もお買い物も</span>
             </span>
-            <h2 class="text-xl font-black text-pastel-text">あなたの旅行リスト</h2>
-            <p class="text-xs text-pastel-subtext mt-1">行き（出発準備）と帰り（お土産・忘れ物）を分けて管理できます</p>
+            <h2 class="text-xl font-black text-pastel-text">あなたのリスト</h2>
+            <p class="text-xs text-pastel-subtext mt-1">旅行の持ち物リストと買い物リストを作れます</p>
           </div>
-          <button onclick="openTripModal()" class="shrink-0 bg-gradient-to-r from-pastel-pinkDark to-[#EB6B88] hover:opacity-95 text-white font-bold py-3.5 px-5 rounded-2xl shadow-float flex items-center justify-center gap-2 text-sm transition active:scale-95">
+          <button onclick="openListTypeModal()" class="shrink-0 bg-gradient-to-r from-pastel-pinkDark to-[#EB6B88] hover:opacity-95 text-white font-bold py-3.5 px-5 rounded-2xl shadow-float flex items-center justify-center gap-2 text-sm transition active:scale-95">
             <span class="w-4 h-4 inline-flex" data-svg="plusWhite"></span>
-            <span>新しい旅行を作成</span>
+            <span>新しいリストを作成</span>
           </button>
         </div>
       </div>
@@ -125,7 +125,7 @@
         </div>
 
         <!-- 行き / 帰り 切り替えタブ（最重要機能） -->
-        <div class="mt-4 bg-[#F7F2F4] p-1.5 rounded-2xl grid grid-cols-2 gap-1.5 relative">
+        <div id="mode-tabs" class="mt-4 bg-[#F7F2F4] p-1.5 rounded-2xl grid grid-cols-2 gap-1.5 relative">
           <button id="mode-btn-outbound" onclick="setChecklistMode('outbound')" class="py-3 px-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 transition-all duration-200">
             <span class="w-6 h-6 inline-flex shrink-0" data-svg="planeTakeoff"></span>
             <div class="text-left">
@@ -164,7 +164,7 @@
       <div class="grid grid-cols-2 gap-2.5">
         <button onclick="openItemModal()" class="bg-white hover:bg-pastel-pinkLight/30 border-2 border-pastel-pink text-pastel-text font-bold py-3 px-3 rounded-2xl shadow-card flex items-center justify-center gap-1.5 text-xs sm:text-sm transition active:scale-95">
           <span class="w-5 h-5 inline-flex" data-svg="plusCirclePink"></span>
-          <span>持ち物を追加</span>
+          <span id="add-item-label">持ち物を追加</span>
         </button>
         <button onclick="openTemplateSelectModal()" class="bg-white hover:bg-pastel-lavenderLight/40 border-2 border-pastel-lavender text-pastel-text font-bold py-3 px-3 rounded-2xl shadow-card flex items-center justify-center gap-1.5 text-xs sm:text-sm transition active:scale-95">
           <span class="w-5 h-5 inline-flex" data-svg="clipboardList"></span>
@@ -197,7 +197,7 @@
       <div class="flex items-center justify-between px-1">
         <label class="inline-flex items-center gap-2 cursor-pointer select-none">
           <input type="checkbox" id="filter-unchecked-only" onchange="renderChecklist()" class="w-4 h-4 accent-pastel-pinkDark rounded">
-          <span class="text-xs font-bold text-pastel-text">未チェックのみ表示</span>
+          <span id="unchecked-only-label" class="text-xs font-bold text-pastel-text">未チェックのみ表示</span>
         </label>
         <div class="flex items-center gap-2">
           <button onclick="toggleAllCategories(true)" class="text-[11px] font-bold text-pastel-subtext hover:text-pastel-text bg-white px-2.5 py-1 rounded-lg border border-gray-200">すべて開く</button>
@@ -229,13 +229,18 @@
           <div>
             <h3 class="text-base font-black text-pastel-text flex items-center gap-1.5">
               <span class="w-5 h-5 inline-flex" data-svg="starFavorite"></span>
-              <span>よく使う持ち物・テンプレート管理</span>
+              <span>よく使う候補・テンプレート管理</span>
             </h3>
-            <p class="text-xs text-pastel-subtext mt-0.5">旅行作成時にすぐ呼び出せる候補を自由にカスタマイズできます</p>
+            <p class="text-xs text-pastel-subtext mt-0.5">リスト作成時にすぐ呼び出せる候補を自由にカスタマイズできます</p>
           </div>
           <button onclick="openTemplateAddModal()" class="bg-pastel-pinkLight hover:bg-pastel-pink text-pastel-text font-bold text-xs px-3.5 py-2.5 rounded-xl transition active:scale-95 shrink-0 inline-flex items-center gap-1">
             <span>＋ 候補を追加</span>
           </button>
+        </div>
+
+        <div class="bg-[#F7F2F4] p-1.5 rounded-2xl grid grid-cols-2 gap-1.5">
+          <button id="tpl-tab-travel" onclick="setTemplateTab('travel')">旅行用</button>
+          <button id="tpl-tab-shopping" onclick="setTemplateTab('shopping')">買い物用</button>
         </div>
 
         <div id="settings-templates-container" class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
@@ -317,7 +322,7 @@
       </button>
       <button onclick="switchTab('checklist')" id="nav-btn-checklist" class="flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
         <span class="w-6 h-6 inline-flex" data-svg="navChecklist"></span>
-        <span class="text-[11px] font-black mt-1">持ち物チェック</span>
+        <span class="text-[11px] font-black mt-1">チェックリスト</span>
       </button>
       <button onclick="switchTab('settings')" id="nav-btn-settings" class="flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
         <span class="w-6 h-6 inline-flex" data-svg="gearSettings"></span>
@@ -343,12 +348,13 @@
 
       <form id="form-trip" onsubmit="saveTripForm(event)" class="space-y-4">
         <input type="hidden" id="trip-form-id">
+        <input type="hidden" id="trip-form-type" value="travel">
         <div>
-          <label class="block text-xs font-bold text-pastel-text mb-1">旅行名 <span class="text-pastel-pinkDark">*必須</span></label>
+          <label class="block text-xs font-bold text-pastel-text mb-1"><span id="trip-form-name-label" class="text-pastel-text">旅行名</span> <span class="text-pastel-pinkDark">*必須</span></label>
           <input type="text" id="trip-form-name" required placeholder="例：沖縄2泊3日リゾート旅" class="w-full px-4 py-3 rounded-2xl bg-pastel-bg border border-pastel-pinkLight focus:border-pastel-pinkDark focus:outline-none text-sm font-bold">
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div id="trip-form-dates" class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-pastel-text mb-1">出発日（任意）</label>
             <input type="date" id="trip-form-start" class="w-full px-3 py-2.5 rounded-2xl bg-pastel-bg border border-pastel-pinkLight focus:border-pastel-pinkDark focus:outline-none text-xs font-bold">
@@ -373,7 +379,7 @@
 
         <div class="flex gap-2.5 pt-2">
           <button type="button" onclick="closeModal('modal-trip')" class="flex-1 py-3.5 rounded-2xl bg-gray-100 text-pastel-subtext font-bold text-sm">キャンセル</button>
-          <button type="submit" class="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-pastel-pinkDark to-[#EB6B88] text-white font-bold text-sm shadow-soft">保存する</button>
+          <button type="submit" id="trip-form-submit" class="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-pastel-pinkDark to-[#EB6B88] text-white font-bold text-sm shadow-soft">作成する</button>
         </div>
       </form>
     </div>
@@ -395,7 +401,7 @@
         <input type="hidden" id="item-form-icon" value="backpack">
 
         <!-- 登録区分（最初から持っていく / 旅行中に増えたもの） -->
-        <div class="bg-pastel-bg p-2.5 rounded-2xl border border-pastel-pinkLight">
+        <div id="item-reg-wrap" class="bg-pastel-bg p-2.5 rounded-2xl border border-pastel-pinkLight">
           <label class="block text-[11px] font-bold text-pastel-subtext mb-1.5">登録区分（どこに反映するか）</label>
           <div class="grid grid-cols-2 gap-2">
             <label class="cursor-pointer">
@@ -427,7 +433,7 @@
             <div id="item-form-icon-preview" class="w-full h-[46px] rounded-2xl bg-pastel-bg border border-pastel-pinkLight flex items-center justify-center p-2"></div>
           </div>
           <div class="col-span-3">
-            <label class="block text-xs font-bold text-pastel-text mb-1">持ち物名 <span class="text-pastel-pinkDark">*必須</span></label>
+            <label class="block text-xs font-bold text-pastel-text mb-1"><span id="item-name-label" class="text-pastel-text">持ち物名</span> <span class="text-pastel-pinkDark">*必須</span></label>
             <input type="text" id="item-form-name" required placeholder="例：モバイルバッテリー、お土産お菓子" oninput="checkDuplicateWarning()" class="w-full px-4 py-3 rounded-2xl bg-pastel-bg border border-pastel-pinkLight focus:border-pastel-pinkDark focus:outline-none text-sm font-bold">
           </div>
         </div>
@@ -435,7 +441,7 @@
         <!-- 重複警告メッセージ -->
         <div id="duplicate-warning" class="hidden text-xs font-bold text-amber-700 bg-pastel-cream px-3 py-2 rounded-xl flex items-center gap-1.5">
           <span class="w-4 h-4 inline-flex shrink-0" data-svg="warningTriangle"></span>
-          <span>同じ名前の持ち物がすでにこの旅行に登録されています</span>
+          <span>同じ名前がすでにこのリストに登録されています</span>
         </div>
 
         <!-- クイックイラストパレット -->
@@ -465,7 +471,7 @@
         <!-- よく使う持ち物にも登録するオプション（新規時） -->
         <div id="item-save-frequent-wrap" class="flex items-center gap-2 px-1">
           <input type="checkbox" id="item-form-save-frequent" class="w-4 h-4 accent-pastel-pinkDark rounded">
-          <label for="item-form-save-frequent" class="text-xs font-bold text-pastel-subtext cursor-pointer">「よく使う持ち物候補」にも保存する</label>
+          <label id="item-save-frequent-label" for="item-form-save-frequent" class="text-xs font-bold text-pastel-subtext cursor-pointer">「よく使う持ち物候補」にも保存する</label>
         </div>
 
         <div class="flex gap-2.5 pt-2">
@@ -499,7 +505,7 @@
         <div class="flex gap-2">
           <button onclick="closeModal('modal-templates')" class="px-4 py-3 rounded-2xl bg-gray-100 text-pastel-subtext font-bold text-xs">閉じる</button>
           <button onclick="addSelectedTemplates()" id="btn-add-selected-templates" disabled class="px-5 py-3 rounded-2xl bg-gradient-to-r from-pastel-pinkDark to-[#EB6B88] disabled:opacity-40 text-white font-bold text-xs shadow-soft transition">
-            選択した持ち物を追加
+            選択したものを追加
           </button>
         </div>
       </div>
@@ -512,7 +518,7 @@
       <div class="flex items-center justify-between border-b border-pastel-pinkLight pb-3">
         <h3 class="text-lg font-black text-pastel-text flex items-center gap-1.5">
           <span class="w-5 h-5 inline-flex" data-svg="starFavorite"></span>
-          <span>よく使う持ち物候補を追加</span>
+          <span id="tpl-modal-title">よく使う持ち物候補を追加</span>
         </h3>
         <button onclick="closeModal('modal-template-add')" class="w-8 h-8 rounded-full bg-pastel-bg text-pastel-subtext font-bold">✕</button>
       </div>
@@ -524,7 +530,7 @@
             <div id="tpl-form-icon-preview" class="w-full h-[46px] rounded-2xl bg-pastel-bg border border-pastel-pinkLight flex items-center justify-center p-2"></div>
           </div>
           <div class="col-span-3">
-            <label class="block text-xs font-bold text-pastel-text mb-1">持ち物名 <span class="text-pastel-pinkDark">*必須</span></label>
+            <label class="block text-xs font-bold text-pastel-text mb-1"><span id="tpl-name-label" class="text-pastel-text">持ち物名</span> <span class="text-pastel-pinkDark">*必須</span></label>
             <input type="text" id="tpl-form-name" required placeholder="例：コンタクトレンズ、折りたたみ傘" class="w-full px-4 py-3 rounded-2xl bg-pastel-bg border border-pastel-pinkLight text-sm font-bold">
           </div>
         </div>
@@ -564,7 +570,7 @@
               <span class="w-4 h-4 inline-flex" data-svg="sparkle"></span>
               <span>統合する（おすすめ）</span>
             </div>
-            <div class="text-[11px] font-normal opacity-85">現在の旅行データを残したまま、バックアップを追加・統合します</div>
+            <div class="text-[11px] font-normal opacity-85">現在のデータを残したまま、バックアップを追加・統合します</div>
           </div>
           <span>→</span>
         </button>
@@ -651,6 +657,24 @@
     </div>
   </div>
 
+  <!-- リストの種類を選ぶ -->
+  <div id="modal-list-type" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-enter bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black">どのリストを作りますか？</h3>
+        <button onclick="closeModal('modal-list-type')" class="w-8 h-8 rounded-full bg-pastel-bg font-bold">✕</button>
+      </div>
+      <button onclick="openTripModal(null, 'travel')" class="w-full flex items-center gap-3 text-left bg-pastel-bg hover:bg-pastel-pinkLight/50 border-2 border-pastel-pinkLight rounded-2xl p-4 transition active:scale-95">
+        <span class="w-10 h-10 inline-flex shrink-0" data-svg="logoSuitcase"></span>
+        <span><span class="block text-sm font-black">旅行リスト</span><span class="block text-[11px] text-pastel-subtext">行き・帰りの持ち物とお土産を管理</span></span>
+      </button>
+      <button onclick="openTripModal(null, 'shopping')" class="w-full flex items-center gap-3 text-left bg-pastel-bg hover:bg-pastel-pinkLight/50 border-2 border-pastel-pinkLight rounded-2xl p-4 transition active:scale-95">
+        <span class="w-10 h-10 inline-flex shrink-0" data-svg="shopCart"></span>
+        <span><span class="block text-sm font-black">買い物リスト</span><span class="block text-[11px] text-pastel-subtext">買うものをチェックして管理（日付なし）</span></span>
+      </button>
+    </div>
+  </div>
+
   <!-- 共有ルーム -->
   <div id="modal-share" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="modal-enter bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
@@ -659,7 +683,7 @@
         <button onclick="closeModal('modal-share')" class="w-8 h-8 rounded-full bg-pastel-bg font-bold">✕</button>
       </div>
       <div id="share-off" class="space-y-3">
-        <p class="text-xs leading-relaxed">この旅行の持ち物とチェック状態を、招待した人とリアルタイムで共有します。招待コードを知っている人は誰でも閲覧・編集できます。</p>
+        <p class="text-xs leading-relaxed">このリストの内容とチェック状態を、招待した人とリアルタイムで共有します。招待コードを知っている人は誰でも閲覧・編集できます。</p>
         <label class="block text-xs font-bold">あなたのユーザー名
           <input id="share-name-new" type="text" maxlength="20" autocomplete="nickname" placeholder="例：たろう" class="mt-1 w-full border-2 border-pastel-pinkLight rounded-2xl p-3 text-base">
         </label>

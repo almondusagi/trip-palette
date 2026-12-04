@@ -5,6 +5,20 @@
      * =========================================================================
      */
     const SVG_ILLUSTRATIONS = {
+      // 買い物リスト用
+      shopCart: `<svg viewBox="0 0 28 28" fill="none" class="w-full h-full" stroke="#5A4A4F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5H6.5L9 17.5H21L23.5 9H7.5" fill="#B5EAD7"/><circle cx="11" cy="22" r="1.8" fill="#FFF"/><circle cx="19.5" cy="22" r="1.8" fill="#FFF"/></svg>`,
+      shopVegetable: `<svg viewBox="0 0 28 28" fill="none" class="w-full h-full" stroke="#5A4A4F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 23C8 15 11 10 14 9.5C17 9 19 11 18.5 14C18 17 13 20.5 6 23Z" fill="#FFDAC1"/><path d="M17 11L19 4.5M17.5 11L23.5 9M17 11L23 5" /><path d="M10.5 15L13 16M9 19L11 20"/></svg>`,
+      shopFruit: `<svg viewBox="0 0 28 28" fill="none" class="w-full h-full" stroke="#5A4A4F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9.5C10 6.5 5 9 5 14.5C5 20 9 24 11.5 23C13 22.4 15 22.4 16.5 23C19 24 23 20 23 14.5C23 9 18 6.5 14 9.5Z" fill="#FFB7C5"/><path d="M14 9.5C14 7 15 5 17 4"/></svg>`,
+      shopMeat: `<svg viewBox="0 0 28 28" fill="none" class="w-full h-full" stroke="#5A4A4F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15C5 9 11 5.5 17 6.5C22 7.5 24 11 22.5 15.5C20.5 21 13 23 8.5 21.5C6 20.5 5 18 5 15Z" fill="#FFD1DC"/><ellipse cx="14" cy="13.5" rx="3.5" ry="2.8" fill="#FFF"/></svg>`,
+      shopFish: `<svg viewBox="0 0 28 28" fill="none" class="w-full h-full" stroke="#5A4A4F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14C7 8 15 7 19 14C15 21 7 20 4 14Z" fill="#B5EAD7"/><path d="M19 14L24 9.5V18.5L19 14Z" fill="#B5EAD7"/><circle cx="8.5" cy="12.5" r="1" fill="#5A4A4F"/></svg>`,
+      shopMilk: `<svg viewBox="0 0 28 28" fill="none" class="w-full h-full" stroke="#5A4A4F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10L11 5H17L20 10V23.5H8V10Z" fill="#FFF"/><path d="M8 10H20"/><rect x="8" y="14" width="12" height="5" fill="#E0BBE4"/></svg>`,
+      shopEgg: `<svg viewBox="0 0 28 28" fill="none" class="w-full h-full" stroke="#5A4A4F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.5C9.5 4.5 6.5 12 6.5 16C6.5 20.5 9.8 23.5 14 23.5C18.2 23.5 21.5 20.5 21.5 16C21.5 12 18.5 4.5 14 4.5Z" fill="#FFF5BA"/></svg>`,
+      shopBread: `<svg viewBox="0 0 28 28" fill="none" class="w-full h-full" stroke="#5A4A4F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12C4 11 4.5 6.5 9 6H19C23.5 6.5 24 11 21 12V22H7V12Z" fill="#FFDAC1"/></svg>`,
+      shopRice: `<svg viewBox="0 0 28 28" fill="none" class="w-full h-full" stroke="#5A4A4F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13H23.5C23.5 19 19 22.5 14 22.5C9 22.5 4.5 19 4.5 13Z" fill="#E0BBE4"/><path d="M6.5 13C7 8 10 6 14 6C18 6 21 8 21.5 13" fill="#FFF"/></svg>`,
+      shopSeasoning: `<svg viewBox="0 0 28 28" fill="none" class="w-full h-full" stroke="#5A4A4F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 8.5H17L19.5 13V23.5H8.5V13L11 8.5Z" fill="#FFF5BA"/><rect x="11" y="4.5" width="6" height="4" rx="1" fill="#F08098"/><rect x="11" y="15" width="6" height="5" fill="#FFF"/></svg>`,
+      shopDrink: `<svg viewBox="0 0 28 28" fill="none" class="w-full h-full" stroke="#5A4A4F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 4.5H16.5V8L19 12V23.5H9V12L11.5 8V4.5Z" fill="#B5EAD7"/><path d="M9 15H19M9 19H19"/></svg>`,
+      shopFrozen: `<svg viewBox="0 0 28 28" fill="none" class="w-full h-full" stroke="#5A4A4F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4V24M5.3 9L22.7 19M22.7 9L5.3 19"/><path d="M11.5 5.5L14 8L16.5 5.5M11.5 22.5L14 20L16.5 22.5"/></svg>`,
+
       // アプリロゴ・スーツケース
       logoSuitcase: `<svg viewBox="0 0 36 36" fill="none" class="w-full h-full"><rect x="7" y="11" width="22" height="19" rx="4.5" fill="#FFF" stroke="#5A4A4F" stroke-width="2"/><path d="M13 11V8C13 6.3 14.3 5 16 5H20C21.7 5 23 6.3 23 8V11" stroke="#5A4A4F" stroke-width="2" stroke-linecap="round"/><rect x="11.5" y="11" width="2.5" height="19" fill="#B5EAD7"/><rect x="22" y="11" width="2.5" height="19" fill="#B5EAD7"/><path d="M15.5 20.5L17.3 22.3L21 18.5" stroke="#F08098" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
 
@@ -140,4 +154,68 @@
       'medicinePill', 'bandage',
       'petPaw', 'petBone', 'petBowl',
       'giftBox', 'cookieSweet', 'shoppingBag', 'backpack', 'cardboardBox', 'ticketPass', 'sparkle'
+    ];
+
+
+    // 買い物リスト用のカテゴリと初期テンプレート
+    const SHOPPING_CATEGORIES = [
+      { id: 'shop_vegetable', name: '野菜・果物', icon: 'shopVegetable', color: '#B5EAD7' },
+      { id: 'shop_meat', name: '肉・魚', icon: 'shopMeat', color: '#FFD1DC' },
+      { id: 'shop_dairy', name: '乳製品・卵', icon: 'shopMilk', color: '#E0BBE4' },
+      { id: 'shop_staple', name: '米・パン・麺', icon: 'shopBread', color: '#FFDAC1' },
+      { id: 'shop_seasoning', name: '調味料', icon: 'shopSeasoning', color: '#FFF5BA' },
+      { id: 'shop_drink', name: '飲み物', icon: 'shopDrink', color: '#E2F8F0' },
+      { id: 'shop_sweets', name: 'お菓子・デザート', icon: 'cookieSweet', color: '#FFE4EC' },
+      { id: 'shop_frozen', name: '冷凍食品・惣菜', icon: 'shopFrozen', color: '#E0BBE4' },
+      { id: 'shop_daily', name: '日用品・消耗品', icon: 'tissueBox', color: '#F3E5F5' },
+      { id: 'shop_others', name: 'その他', icon: 'shoppingBag', color: '#FFF5BA' }
+    ];
+    const ALL_CATEGORIES = [...CATEGORIES, ...SHOPPING_CATEGORIES];
+
+    const DEFAULT_SHOPPING_TEMPLATES = [
+      { id: 'tpl_shop_1', categoryId: 'shop_vegetable', name: 'キャベツ', icon: 'shopVegetable' },
+      { id: 'tpl_shop_2', categoryId: 'shop_vegetable', name: 'にんじん', icon: 'shopVegetable' },
+      { id: 'tpl_shop_3', categoryId: 'shop_vegetable', name: '玉ねぎ', icon: 'shopVegetable' },
+      { id: 'tpl_shop_4', categoryId: 'shop_vegetable', name: 'じゃがいも', icon: 'shopVegetable' },
+      { id: 'tpl_shop_5', categoryId: 'shop_vegetable', name: 'バナナ', icon: 'shopFruit' },
+      { id: 'tpl_shop_6', categoryId: 'shop_vegetable', name: 'りんご', icon: 'shopFruit' },
+      { id: 'tpl_shop_7', categoryId: 'shop_meat', name: '豚肉', icon: 'shopMeat' },
+      { id: 'tpl_shop_8', categoryId: 'shop_meat', name: '鶏肉', icon: 'shopMeat' },
+      { id: 'tpl_shop_9', categoryId: 'shop_meat', name: 'ひき肉', icon: 'shopMeat' },
+      { id: 'tpl_shop_10', categoryId: 'shop_meat', name: '魚の切り身', icon: 'shopFish' },
+      { id: 'tpl_shop_11', categoryId: 'shop_dairy', name: '牛乳', icon: 'shopMilk' },
+      { id: 'tpl_shop_12', categoryId: 'shop_dairy', name: '卵', icon: 'shopEgg' },
+      { id: 'tpl_shop_13', categoryId: 'shop_dairy', name: 'ヨーグルト', icon: 'shopMilk' },
+      { id: 'tpl_shop_14', categoryId: 'shop_dairy', name: 'チーズ', icon: 'shopMilk' },
+      { id: 'tpl_shop_15', categoryId: 'shop_staple', name: 'お米', icon: 'shopRice' },
+      { id: 'tpl_shop_16', categoryId: 'shop_staple', name: '食パン', icon: 'shopBread' },
+      { id: 'tpl_shop_17', categoryId: 'shop_staple', name: 'うどん・そば', icon: 'shopRice' },
+      { id: 'tpl_shop_18', categoryId: 'shop_staple', name: 'パスタ', icon: 'shopRice' },
+      { id: 'tpl_shop_19', categoryId: 'shop_seasoning', name: 'しょうゆ', icon: 'shopSeasoning' },
+      { id: 'tpl_shop_20', categoryId: 'shop_seasoning', name: '味噌', icon: 'shopSeasoning' },
+      { id: 'tpl_shop_21', categoryId: 'shop_seasoning', name: '砂糖', icon: 'shopSeasoning' },
+      { id: 'tpl_shop_22', categoryId: 'shop_seasoning', name: '塩', icon: 'shopSeasoning' },
+      { id: 'tpl_shop_23', categoryId: 'shop_seasoning', name: '食用油', icon: 'shopSeasoning' },
+      { id: 'tpl_shop_24', categoryId: 'shop_drink', name: 'お茶', icon: 'shopDrink' },
+      { id: 'tpl_shop_25', categoryId: 'shop_drink', name: '水', icon: 'shopDrink' },
+      { id: 'tpl_shop_26', categoryId: 'shop_drink', name: 'コーヒー', icon: 'shopDrink' },
+      { id: 'tpl_shop_27', categoryId: 'shop_drink', name: 'ジュース', icon: 'shopDrink' },
+      { id: 'tpl_shop_28', categoryId: 'shop_sweets', name: 'お菓子', icon: 'cookieSweet' },
+      { id: 'tpl_shop_29', categoryId: 'shop_sweets', name: 'アイス', icon: 'shopFrozen' },
+      { id: 'tpl_shop_30', categoryId: 'shop_frozen', name: '冷凍食品', icon: 'shopFrozen' },
+      { id: 'tpl_shop_31', categoryId: 'shop_frozen', name: 'お惣菜', icon: 'shopRice' },
+      { id: 'tpl_shop_32', categoryId: 'shop_daily', name: 'トイレットペーパー', icon: 'tissueBox' },
+      { id: 'tpl_shop_33', categoryId: 'shop_daily', name: 'ティッシュ', icon: 'tissueBox' },
+      { id: 'tpl_shop_34', categoryId: 'shop_daily', name: '洗剤', icon: 'shopSeasoning' },
+      { id: 'tpl_shop_35', categoryId: 'shop_daily', name: 'シャンプー', icon: 'cosmetics' },
+      { id: 'tpl_shop_36', categoryId: 'shop_daily', name: '歯磨き粉', icon: 'toothpaste' },
+      { id: 'tpl_shop_37', categoryId: 'shop_daily', name: 'ゴミ袋', icon: 'shoppingBag' },
+      { id: 'tpl_shop_38', categoryId: 'shop_others', name: '電池', icon: 'batteryPack' },
+      { id: 'tpl_shop_39', categoryId: 'shop_others', name: 'ペットフード', icon: 'petBone' }
+    ];
+
+    const SHOPPING_ICONS = [
+      'shopVegetable', 'shopFruit', 'shopMeat', 'shopFish', 'shopMilk', 'shopEgg', 'shopBread', 'shopRice',
+      'shopSeasoning', 'shopDrink', 'shopFrozen', 'cookieSweet', 'tissueBox', 'wetWipes', 'toothpaste', 'cosmetics',
+      'medicinePill', 'batteryPack', 'petBone', 'giftBox', 'shoppingBag', 'shopCart', 'cardboardBox'
     ];

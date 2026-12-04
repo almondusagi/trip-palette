@@ -1,5 +1,5 @@
 // ファイルを更新したら番号を上げてください
-const CACHE_NAME = 'trip-palette-cache-v5';
+const CACHE_NAME = 'trip-palette-cache-v6';
 const LOCAL = ['./', 'index.html', 'style.css', 'tailwind-config.js', 'icons.js', 'db.js', 'firebase-config.js', 'sync.js', 'app.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const EXTERNAL = ['https://cdn.tailwindcss.com/', SDK + 'firebase-app.js', SDK + 'firebase-auth.js', SDK + 'firebase-firestore.js'];

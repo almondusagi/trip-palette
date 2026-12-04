@@ -78,6 +78,7 @@ const Sync = (() => {
 
   function tripFields(t) {
     return {
+      ...(t.type === 'shopping' ? { type: 'shopping' } : {}),
       name: text(t.name, 200), startDate: text(t.startDate, 20), endDate: text(t.endDate, 20),
       memo: text(t.memo, 2000), createdAt: Number(t.createdAt) || Date.now()
     };
@@ -86,7 +87,7 @@ const Sync = (() => {
     return {
       name: text(i.name, 200),
       icon: Object.hasOwn(SVG_ILLUSTRATIONS, i.icon) ? i.icon : 'cardboardBox',
-      categoryId: CATEGORIES.some(c => c.id === i.categoryId) ? i.categoryId : CATEGORIES[CATEGORIES.length - 1].id,
+      categoryId: ALL_CATEGORIES.some(c => c.id === i.categoryId) ? i.categoryId : 'others',
       quantity: Math.min(9999, Math.max(1, parseInt(i.quantity, 10) || 1)),
       memo: text(i.memo, 2000),
       registrationType: i.registrationType === 'added_during_trip' ? 'added_during_trip' : 'initial',

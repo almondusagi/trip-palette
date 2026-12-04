@@ -62,6 +62,7 @@
       items: [],
       checkStates: {},              // { `${tripId}_${itemId}`: { id, tripId, itemId, outboundChecked, returnChecked } }
       templates: [],
+      templateTab: 'travel',         // 設定画面で表示中の候補 'travel' | 'shopping'
       settings: {
         lastBackupDate: null,
         initialized: false
@@ -69,6 +70,11 @@
       selectedTemplateIds: new Set(),
       pendingImportData: null
     };
+
+    // リストの種類（以前のデータは種類を持たないので旅行扱い）
+    const isShopping = trip => trip?.type === 'shopping';
+    const currentType = () => isShopping(state.trips.find(t => t.id === state.currentTripId)) ? 'shopping' : 'travel';
+    const categoriesFor = type => type === 'shopping' ? SHOPPING_CATEGORIES : CATEGORIES;
 
     function generateId(prefix = 'id') {
       return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
@@ -159,6 +165,17 @@
         state.templates = templates;
       }
 
+      // 買い物用の初期候補を一度だけ追加（既存の利用者にも追加される）
+      if (!state.settings.shoppingSeeded) {
+        for (const tpl of DEFAULT_SHOPPING_TEMPLATES) {
+          if (state.templates.some(t => t.id === tpl.id)) continue;
+          await dbPut('templates', tpl);
+          state.templates.push(tpl);
+        }
+        await dbPut('settings', { key: 'shoppingSeeded', value: true });
+        state.settings.shoppingSeeded = true;
+      }
+
       if (state.trips.length > 0 && !state.currentTripId) {
         state.currentTripId = state.trips[0].id;
       }
@@ -172,8 +189,8 @@
         if (state.trips.length > 0) {
           state.currentTripId = state.trips[0].id;
         } else {
-          showToast('まずは「新しい旅行を作成」してください', 'info');
-          openTripModal();
+          showToast('まずは「新しいリストを作成」してください', 'info');
+          openListTypeModal();
           return;
         }
       }
@@ -232,8 +249,8 @@
         container.innerHTML = `
           <div class="bg-white rounded-3xl p-8 text-center shadow-card border border-pastel-pinkLight space-y-3">
             <div class="w-16 h-16 mx-auto bg-pastel-pinkLight/60 rounded-3xl p-3 flex items-center justify-center">${SVG_ILLUSTRATIONS.logoSuitcase}</div>
-            <h3 class="text-base font-black text-pastel-text">まだ旅行が登録されていません</h3>
-            <p class="text-xs text-pastel-subtext">上の「新しい旅行を作成」ボタンから、最初の旅行リストを作ってみましょう！</p>
+            <h3 class="text-base font-black text-pastel-text">まだリストがありません</h3>
+            <p class="text-xs text-pastel-subtext">上の「新しいリストを作成」ボタンから、旅行や買い物のリストを作ってみましょう！</p>
           </div>
         `;
         return;
@@ -241,7 +258,8 @@
 
       container.innerHTML = state.trips.map(trip => {
         const stats = getTripStats(trip.id);
-        const dateStr = formatTripDates(trip.startDate, trip.endDate);
+        const shop = isShopping(trip);
+        const dateStr = shop ? '' : formatTripDates(trip.startDate, trip.endDate);
 
         return `
           <div class="bg-white rounded-3xl p-5 shadow-card border border-pastel-pinkLight/70 hover:border-pastel-pink transition group">
@@ -249,6 +267,7 @@
               <div onclick="openTripChecklist('${trip.id}')" class="flex-1 min-w-0 cursor-pointer">
                 <div class="flex items-center gap-2 flex-wrap">
                   ${trip.roomId ? '<span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-pastel-mintLight text-emerald-700">共有中</span>' : ''}
+                  <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${shop ? 'bg-pastel-mintLight text-emerald-700' : 'bg-pastel-pinkLight text-pastel-pinkDark'}">${shop ? '買い物' : '旅行'}</span>
                   ${dateStr ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-pastel-lavenderLight text-pastel-text"><span class="w-3.5 h-3.5 inline-flex">${SVG_ILLUSTRATIONS.calendarIcon}</span><span>${escapeHtml(dateStr)}</span></span>` : ''}
                   ${stats.addedDuringTripCount > 0 ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-pastel-cream text-pastel-text"><span class="w-3.5 h-3.5 inline-flex">${SVG_ILLUSTRATIONS.giftBox}</span><span>お土産等 +${stats.addedDuringTripCount}</span></span>` : ''}
                 </div>
@@ -262,6 +281,17 @@
               </div>
             </div>
 
+            ${shop ? `
+            <div onclick="openTripChecklist('${trip.id}')" class="mt-4 bg-pastel-bg rounded-2xl p-3 border border-pastel-mint/70 cursor-pointer">
+              <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+                <span class="text-emerald-700 inline-flex items-center gap-1"><span class="w-4 h-4 inline-flex">${SVG_ILLUSTRATIONS.shopCart}</span><span>購入済み</span></span>
+                <span>${stats.outboundDone}/${stats.outboundTotal} (${stats.outboundPercent}%)</span>
+              </div>
+              <div class="w-full h-2 bg-white rounded-full overflow-hidden">
+                <div class="h-full bg-pastel-mintDark rounded-full transition-all duration-300" style="width: ${stats.outboundPercent}%"></div>
+              </div>
+            </div>
+            ` : `
             <!-- 行き・帰りそれぞれの進捗バー -->
             <div onclick="openTripChecklist('${trip.id}')" class="mt-4 grid grid-cols-2 gap-3 cursor-pointer">
               <div class="bg-pastel-bg rounded-2xl p-3 border border-pastel-pinkLight/60">
@@ -284,9 +314,10 @@
                 </div>
               </div>
             </div>
+            `}
 
             <button onclick="openTripChecklist('${trip.id}')" class="mt-3.5 w-full py-2.5 rounded-2xl bg-pastel-pinkLight/50 hover:bg-pastel-pinkLight text-pastel-text font-bold text-xs flex items-center justify-center gap-1 transition">
-              <span>持ち物リストを開く</span>
+              <span>${shop ? '買い物リストを開く' : '持ち物リストを開く'}</span>
               <span>→</span>
             </button>
           </div>
@@ -320,6 +351,14 @@
         switchTab('home');
         return;
       }
+
+      const shop = isShopping(trip);
+      if (shop) state.checklistMode = 'outbound'; // 買い物は行き帰りの区別なし
+      document.getElementById('mode-tabs').classList.toggle('hidden', shop);
+      document.getElementById('quick-souvenir-btn').classList.toggle('hidden', shop);
+      document.getElementById('checklist-trip-dates').classList.toggle('hidden', shop);
+      document.getElementById('add-item-label').textContent = shop ? '品物を追加' : '持ち物を追加';
+      document.getElementById('unchecked-only-label').textContent = shop ? '未購入のみ表示' : '未チェックのみ表示';
 
       // ヘッダー情報更新
       document.getElementById('checklist-trip-title').textContent = trip.name;
@@ -376,9 +415,15 @@
         ? 'h-full rounded-full bg-gradient-to-r from-pastel-pink to-pastel-pinkDark transition-all duration-500 ease-out'
         : 'h-full rounded-full bg-gradient-to-r from-pastel-mint to-pastel-mintDark transition-all duration-500 ease-out';
 
+      if (shop) {
+        document.getElementById('progress-label').innerHTML = `<span class="w-4 h-4 inline-flex">${SVG_ILLUSTRATIONS.shopCart}</span><span>買い物の進捗</span>`;
+      }
+
       const msgEl = document.getElementById('progress-message');
       if (totalCount === 0) {
-        msgEl.innerHTML = '<span>下のボタンから持ち物を追加しましょう</span>';
+        msgEl.innerHTML = `<span>下のボタンから${shop ? '品物' : '持ち物'}を追加しましょう</span>`;
+      } else if (percent === 100 && shop) {
+        msgEl.innerHTML = `<span class="w-4 h-4 inline-flex">${SVG_ILLUSTRATIONS.partyPopper}</span><span>お買い物完了！おつかれさまでした</span>`;
       } else if (percent === 100) {
         msgEl.innerHTML = isOut
           ? `<span class="w-4 h-4 inline-flex">${SVG_ILLUSTRATIONS.partyPopper}</span><span>行きの荷造り完了！忘れ物なし、いってらっしゃい！</span>`
@@ -409,8 +454,8 @@
         container.innerHTML = `
           <div class="bg-white rounded-3xl p-8 text-center shadow-card border border-pastel-pinkLight space-y-3">
             <div class="w-14 h-14 mx-auto bg-pastel-creamLight rounded-3xl p-3 flex items-center justify-center">${SVG_ILLUSTRATIONS.backpack}</div>
-            <p class="text-sm font-black text-pastel-text">まだ持ち物が登録されていません</p>
-            <p class="text-xs text-pastel-subtext">「持ち物を追加」または「候補から選ぶ」からリストを作成しましょう！</p>
+            <p class="text-sm font-black text-pastel-text">まだ${shop ? '品物' : '持ち物'}が登録されていません</p>
+            <p class="text-xs text-pastel-subtext">「${shop ? '品物' : '持ち物'}を追加」または「候補から選ぶ」からリストを作成しましょう！</p>
           </div>
         `;
         return;
@@ -420,14 +465,14 @@
         container.innerHTML = `
           <div class="bg-white rounded-3xl p-8 text-center shadow-card border border-pastel-mint space-y-2">
             <div class="w-14 h-14 mx-auto bg-pastel-mintLight rounded-3xl p-3 flex items-center justify-center">${SVG_ILLUSTRATIONS.partyPopper}</div>
-            <p class="text-sm font-black text-emerald-700">未チェックの持ち物はすべて完了しました！</p>
+            <p class="text-sm font-black text-emerald-700">${shop ? 'すべて購入済みです！' : '未チェックの持ち物はすべて完了しました！'}</p>
           </div>
         `;
         return;
       }
 
       let html = '';
-      CATEGORIES.forEach(cat => {
+      categoriesFor(shop ? 'shopping' : 'travel').forEach(cat => {
         const catItems = displayItems.filter(i => i.categoryId === cat.id);
         if (catItems.length === 0) return;
 
@@ -473,7 +518,7 @@
       const cs = state.checkStates[`${tripId}_${item.id}`] || { outboundChecked: false, returnChecked: false };
       const isChecked = isOut ? cs.outboundChecked : cs.returnChecked;
       const isAddedDuringTrip = item.registrationType === 'added_during_trip';
-      const cat = CATEGORIES.find(c => c.id === item.categoryId);
+      const cat = ALL_CATEGORIES.find(c => c.id === item.categoryId);
       const itemSvg = getIllustrationSvg(item.icon, cat ? cat.icon : 'cardboardBox');
 
       return `
@@ -537,7 +582,7 @@
     }
 
     function toggleAllCategories(expand) {
-      CATEGORIES.forEach(c => {
+      ALL_CATEGORIES.forEach(c => {
         state.collapsedCategories[c.id] = !expand;
       });
       renderChecklist();
@@ -599,33 +644,35 @@
     // -------------------------------------------------------------------------
     // 9. 旅行の作成・編集・削除モーダル処理
     // -------------------------------------------------------------------------
-    function openTripModal(tripId = null) {
-      const modal = document.getElementById('modal-trip');
-      const titleEl = document.getElementById('modal-trip-title');
-      const templateOpt = document.getElementById('trip-new-template-option');
+    function openListTypeModal() {
+      document.getElementById('modal-list-type').classList.remove('hidden');
+    }
 
-      if (tripId) {
-        const trip = state.trips.find(t => t.id === tripId);
-        if (!trip) return;
-        titleEl.innerHTML = `<span class="w-5 h-5 inline-flex">${SVG_ILLUSTRATIONS.editPencil}</span><span>旅行情報を編集</span>`;
-        document.getElementById('trip-form-id').value = trip.id;
-        document.getElementById('trip-form-name').value = trip.name;
-        document.getElementById('trip-form-start').value = trip.startDate || '';
-        document.getElementById('trip-form-end').value = trip.endDate || '';
-        document.getElementById('trip-form-memo').value = trip.memo || '';
-        templateOpt.classList.add('hidden');
-      } else {
-        titleEl.innerHTML = `<span class="w-6 h-6 inline-flex">${SVG_ILLUSTRATIONS.plane}</span><span>新しい旅行を作成</span>`;
-        document.getElementById('trip-form-id').value = '';
-        document.getElementById('trip-form-name').value = '';
-        document.getElementById('trip-form-start').value = '';
-        document.getElementById('trip-form-end').value = '';
-        document.getElementById('trip-form-memo').value = '';
-        document.getElementById('trip-form-open-templates').checked = true;
-        templateOpt.classList.remove('hidden');
-      }
+    function openTripModal(tripId = null, type = 'travel') {
+      closeModal('modal-list-type');
+      const trip = tripId ? state.trips.find(t => t.id === tripId) : null;
+      if (tripId && !trip) return;
+      if (trip) type = isShopping(trip) ? 'shopping' : 'travel';
+      const shop = type === 'shopping';
+      const kind = shop ? '買い物リスト' : '旅行リスト';
+      const icon = trip ? SVG_ILLUSTRATIONS.editPencil : SVG_ILLUSTRATIONS[shop ? 'shopCart' : 'plane'];
 
-      modal.classList.remove('hidden');
+      document.getElementById('modal-trip-title').innerHTML = `<span class="w-6 h-6 inline-flex">${icon}</span><span>${trip ? kind + 'を編集' : '新しい' + kind + 'を作成'}</span>`;
+      document.getElementById('trip-form-id').value = trip?.id || '';
+      document.getElementById('trip-form-type').value = type;
+      document.getElementById('trip-form-name').value = trip?.name || '';
+      document.getElementById('trip-form-start').value = trip?.startDate || '';
+      document.getElementById('trip-form-end').value = trip?.endDate || '';
+      document.getElementById('trip-form-memo').value = trip?.memo || '';
+      document.getElementById('trip-form-name-label').textContent = shop ? 'リスト名' : '旅行名';
+      document.getElementById('trip-form-name').placeholder = shop ? '例：週末のまとめ買い' : '例：沖縄2泊3日リゾート旅';
+      document.getElementById('trip-form-memo').placeholder = shop ? 'お店の名前や予算など' : 'ホテル名やフライト時間、天気予報など';
+      document.getElementById('trip-form-dates').classList.toggle('hidden', shop);
+      document.getElementById('trip-form-open-templates').checked = true;
+      document.getElementById('trip-new-template-option').classList.toggle('hidden', !!trip);
+      document.getElementById('trip-form-submit').textContent = trip ? '保存する' : '作成する';
+
+      document.getElementById('modal-trip').classList.remove('hidden');
       setTimeout(() => document.getElementById('trip-form-name').focus(), 100);
     }
 
@@ -640,12 +687,13 @@
       const id = document.getElementById('trip-form-id').value;
       const name = document.getElementById('trip-form-name').value.trim();
       if (!name) {
-        showToast('旅行名を入力してください', 'error');
+        showToast('名前を入力してください', 'error');
         return;
       }
 
-      const startDate = document.getElementById('trip-form-start').value;
-      const endDate = document.getElementById('trip-form-end').value;
+      const shop = document.getElementById('trip-form-type').value === 'shopping';
+      const startDate = shop ? '' : document.getElementById('trip-form-start').value;
+      const endDate = shop ? '' : document.getElementById('trip-form-end').value;
       const memo = document.getElementById('trip-form-memo').value.trim();
       const openTemplatesAfter = document.getElementById('trip-form-open-templates').checked;
 
@@ -656,7 +704,7 @@
           state.trips[idx] = updatedTrip;
           Sync.pushTrip(updatedTrip);
           await dbPut('trips', updatedTrip);
-          showToast('旅行情報を更新しました');
+          showToast('リストの情報を更新しました');
         }
         closeModal('modal-trip');
         if (state.activeTab === 'home') renderHome();
@@ -670,11 +718,13 @@
           memo,
           createdAt: Date.now()
         };
+        if (shop) newTrip.type = 'shopping';
+        state.checklistMode = 'outbound';
         state.trips.unshift(newTrip);
         state.currentTripId = newTrip.id;
         await dbPut('trips', newTrip);
         closeModal('modal-trip');
-        showToast('新しい旅行を作成しました');
+        showToast(shop ? '買い物リストを作成しました' : '旅行リストを作成しました');
         switchTab('checklist');
 
         if (openTemplatesAfter) {
@@ -687,10 +737,10 @@
       const trip = state.trips.find(t => t.id === tripId);
       if (!trip) return;
       openConfirmDialog(
-        '旅行を削除しますか？',
+        'リストを削除しますか？',
         trip.roomId
           ? `「${trip.name}」をこの端末から削除し、共有から抜けます。他のメンバーのリストは残ります。`
-          : `「${trip.name}」と、その中の持ち物リストがすべて削除されます。この操作は取り消せません。`,
+          : `「${trip.name}」と、その中の項目がすべて削除されます。この操作は取り消せません。`,
         async () => {
           Sync.exit(tripId);
           state.trips = state.trips.filter(t => t.id !== tripId);
@@ -709,7 +759,7 @@
           if (state.currentTripId === tripId) {
             state.currentTripId = state.trips.length > 0 ? state.trips[0].id : null;
           }
-          showToast('旅行を削除しました');
+          showToast('リストを削除しました');
           renderHome();
         }
       );
@@ -730,27 +780,12 @@
       document.getElementById('tpl-form-icon-preview').innerHTML = SVG_ILLUSTRATIONS[validKey];
     }
 
-    function populateCategorySelects() {
-      const selects = ['item-form-category', 'tpl-form-category'];
-      selects.forEach(selId => {
-        const sel = document.getElementById(selId);
-        if (!sel) return;
-        sel.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-      });
-
-      const picker = document.getElementById('icon-quick-picker');
-      if (picker) {
-        picker.innerHTML = PICKABLE_ICONS.map(key =>
-          `<button type="button" onclick="setItemFormIcon('${key}')" class="w-9 h-9 rounded-xl bg-pastel-bg hover:bg-pastel-pinkLight border border-pastel-pinkLight/60 flex items-center justify-center p-1.5 shrink-0 transition active:scale-95">${SVG_ILLUSTRATIONS[key]}</button>`
-        ).join('');
-      }
-
-      const tplPicker = document.getElementById('tpl-icon-quick-picker');
-      if (tplPicker) {
-        tplPicker.innerHTML = PICKABLE_ICONS.map(key =>
-          `<button type="button" onclick="setTplFormIcon('${key}')" class="w-9 h-9 rounded-xl bg-pastel-bg hover:bg-pastel-pinkLight border border-pastel-pinkLight/60 flex items-center justify-center p-1.5 shrink-0 transition active:scale-95">${SVG_ILLUSTRATIONS[key]}</button>`
-        ).join('');
-      }
+    // 種類に合わせてカテゴリとイラストの選択肢を入れ替える
+    function populateCategorySelect(selectId, pickerId, setter, type) {
+      document.getElementById(selectId).innerHTML = categoriesFor(type).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      document.getElementById(pickerId).innerHTML = (type === 'shopping' ? SHOPPING_ICONS : PICKABLE_ICONS).map(key =>
+        `<button type="button" onclick="${setter}('${key}')" class="w-9 h-9 rounded-xl bg-pastel-bg hover:bg-pastel-pinkLight border border-pastel-pinkLight/60 flex items-center justify-center p-1.5 shrink-0 transition active:scale-95">${SVG_ILLUSTRATIONS[key]}</button>`
+      ).join('');
     }
 
     function openItemModal(itemId = null, forceAddedDuringTrip = false) {
@@ -759,12 +794,19 @@
       const titleText = document.getElementById('modal-item-title-text');
       const saveFreqWrap = document.getElementById('item-save-frequent-wrap');
       document.getElementById('duplicate-warning').classList.add('hidden');
+      const shop = currentType() === 'shopping';
+      const noun = shop ? '品物' : '持ち物';
+      populateCategorySelect('item-form-category', 'icon-quick-picker', 'setItemFormIcon', currentType());
+      document.getElementById('item-reg-wrap').classList.toggle('hidden', shop);
+      document.getElementById('item-name-label').textContent = `${noun}名`;
+      document.getElementById('item-form-name').placeholder = shop ? '例：牛乳、トイレットペーパー' : '例：モバイルバッテリー、お土産お菓子';
+      document.getElementById('item-save-frequent-label').textContent = `「よく使う${noun}候補」にも保存する`;
 
       if (itemId) {
         const item = state.items.find(i => i.id === itemId);
         if (!item) return;
         titleIcon.innerHTML = SVG_ILLUSTRATIONS.editPencil;
-        titleText.textContent = '持ち物を編集';
+        titleText.textContent = `${noun}を編集`;
         document.getElementById('item-form-id').value = item.id;
         document.getElementById('item-form-name').value = item.name;
         setItemFormIcon(item.icon || 'cardboardBox');
@@ -792,10 +834,10 @@
             r.checked = (r.value === 'added_during_trip');
           });
         } else {
-          titleIcon.innerHTML = SVG_ILLUSTRATIONS.backpack;
-          titleText.textContent = '持ち物を追加';
-          setItemFormIcon('wallet');
-          document.getElementById('item-form-category').value = 'valuables';
+          titleIcon.innerHTML = SVG_ILLUSTRATIONS[shop ? 'shopCart' : 'backpack'];
+          titleText.textContent = `${noun}を追加`;
+          setItemFormIcon(shop ? 'shopVegetable' : 'wallet');
+          document.getElementById('item-form-category').value = categoriesFor(currentType())[0].id;
           document.getElementsByName('item-reg-type').forEach(r => {
             r.checked = (r.value === 'initial');
           });
@@ -808,7 +850,7 @@
 
     function onItemCategoryChange() {
       const catId = document.getElementById('item-form-category').value;
-      const cat = CATEGORIES.find(c => c.id === catId);
+      const cat = ALL_CATEGORIES.find(c => c.id === catId);
       if (cat && !document.getElementById('item-form-id').value) {
         setItemFormIcon(cat.icon);
       }
@@ -842,7 +884,7 @@
       const id = document.getElementById('item-form-id').value;
       const name = document.getElementById('item-form-name').value.trim();
       if (!name) {
-        showToast('持ち物名を入力してください', 'error');
+        showToast('名前を入力してください', 'error');
         return;
       }
 
@@ -867,7 +909,7 @@
           state.items[idx] = updatedItem;
           Sync.pushItem(updatedItem);
           await dbPut('items', updatedItem);
-          showToast('持ち物を更新しました');
+          showToast('更新しました');
         }
       } else {
         // 新規アイテム追加
@@ -910,7 +952,7 @@
           // 旅行中追加時は帰りモードに切り替えて分かりやすく表示
           state.checklistMode = 'return';
         } else {
-          showToast('持ち物を追加しました');
+          showToast('追加しました');
         }
       }
 
@@ -924,7 +966,7 @@
       const item = state.items.find(i => i.id === itemId);
       if (!item) return;
       openConfirmDialog(
-        '持ち物を削除しますか？',
+        '削除しますか？',
         `「${item.name}」をリストから削除します。`,
         async () => {
           Sync.removeItem(state.currentTripId, itemId);
@@ -953,7 +995,7 @@
           .map(i => i.name.trim().toLowerCase())
       );
 
-      container.innerHTML = CATEGORIES.map(cat => {
+      container.innerHTML = categoriesFor(currentType()).map(cat => {
         const catTemplates = state.templates.filter(t => t.categoryId === cat.id);
         if (catTemplates.length === 0) return '';
 
@@ -1043,7 +1085,7 @@
       }
 
       closeModal('modal-templates');
-      showToast(`${addedCount}個の持ち物をリストに追加しました`);
+      showToast(`${addedCount}個をリストに追加しました`);
       renderChecklist();
     }
 
@@ -1053,8 +1095,12 @@
     function renderSettings() {
       document.getElementById('last-backup-date').textContent = state.settings.lastBackupDate || '未実施';
 
+      ['travel', 'shopping'].forEach(type => {
+        document.getElementById(`tpl-tab-${type}`).className = `py-2.5 rounded-xl text-xs font-black ${state.templateTab === type ? 'bg-white text-pastel-pinkDark shadow-sm ring-2 ring-pastel-pink' : 'text-pastel-subtext'}`;
+      });
+
       const container = document.getElementById('settings-templates-container');
-      container.innerHTML = CATEGORIES.map(cat => {
+      container.innerHTML = categoriesFor(state.templateTab).map(cat => {
         const list = state.templates.filter(t => t.categoryId === cat.id);
         return `
           <div class="bg-pastel-bg rounded-2xl p-3 border border-gray-100">
@@ -1078,9 +1124,19 @@
       }).join('');
     }
 
+    function setTemplateTab(type) {
+      state.templateTab = type;
+      renderSettings();
+    }
+
     function openTemplateAddModal() {
+      const shop = state.templateTab === 'shopping';
+      populateCategorySelect('tpl-form-category', 'tpl-icon-quick-picker', 'setTplFormIcon', state.templateTab);
+      document.getElementById('tpl-modal-title').textContent = shop ? 'よく買う品物の候補を追加' : 'よく使う持ち物候補を追加';
+      document.getElementById('tpl-name-label').textContent = shop ? '品物名' : '持ち物名';
+      document.getElementById('tpl-form-name').placeholder = shop ? '例：納豆、洗濯ネット' : '例：コンタクトレンズ、折りたたみ傘';
       document.getElementById('tpl-form-name').value = '';
-      setTplFormIcon('starFavorite');
+      setTplFormIcon(shop ? 'shopCart' : 'starFavorite');
       document.getElementById('modal-template-add').classList.remove('hidden');
     }
 
@@ -1096,7 +1152,7 @@
       await dbPut('templates', newTpl);
 
       closeModal('modal-template-add');
-      showToast('よく使う持ち物候補に追加しました');
+      showToast('候補に追加しました');
       renderSettings();
     }
 
@@ -1174,8 +1230,8 @@
           const previewEl = document.getElementById('import-preview-info');
           previewEl.innerHTML = `
             <div class="flex justify-between"><span class="text-pastel-subtext">作成日時：</span><span class="font-bold">${escapeHtml(parsed.exportedAtFormatted || parsed.exportedAt || '不明')}</span></div>
-            <div class="flex justify-between"><span class="text-pastel-subtext">含まれる旅行数：</span><span class="font-black text-pastel-pinkDark">${parsed.data.trips.length} 件</span></div>
-            <div class="flex justify-between"><span class="text-pastel-subtext">含まれる持ち物数：</span><span class="font-bold">${parsed.data.items.length} 個</span></div>
+            <div class="flex justify-between"><span class="text-pastel-subtext">含まれるリスト数：</span><span class="font-black text-pastel-pinkDark">${parsed.data.trips.length} 件</span></div>
+            <div class="flex justify-between"><span class="text-pastel-subtext">含まれる項目数：</span><span class="font-bold">${parsed.data.items.length} 個</span></div>
           `;
           document.getElementById('modal-import-confirm').classList.remove('hidden');
         } catch (err) {
@@ -1207,6 +1263,12 @@
           state.items = [];
           state.checkStates = {};
           state.templates = [];
+        }
+
+        // 買い物用の候補がない古いバックアップで上書きした場合は、初期候補を入れ直す
+        if (mode === 'overwrite' && !(payload.data.templates || []).some(t => String(t?.categoryId).startsWith('shop_'))) {
+          await dbPut('settings', { key: 'shoppingSeeded', value: false });
+          state.settings.shoppingSeeded = false;
         }
 
         // 旅行データの書き込み
@@ -1330,7 +1392,6 @@
         hydrateStaticSvgs();
         updateOnlineStatus();
         setupPwaAssets();
-        populateCategorySelects();
         await initDatabase();
         await loadAllData();
         switchTab('home');
